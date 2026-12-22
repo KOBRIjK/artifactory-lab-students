@@ -1,26 +1,24 @@
 #!/usr/bin/env bash
-# deploy.sh — находит последнюю версию myapp и распаковывает в deploy/
 set -euo pipefail
-
-PASSWORD="____"   # ВПИШИТЕ пароль
-REPO="myapp-local"
-ART_URL="http://localhost:8081/artifactory"
-
-versions=$(curl -fsS -u "admin:$PASSWORD" "$ART_URL/api/storage/$REPO/myapp/" \
-  | grep -o '"uri" : "/[^"]*"' \
-  | sed 's#"uri" : "/##; s#"##' \
-  | sort -V)
-
-# 1. ВПИШИТЕ: как взять последнюю строку списка:
-latest=$(echo "$versions" | ____)
+cd "$(dirname "$0")"
+source ../pro01-cleanup/versions.sh
+PASSWORD="${ART_PASSWORD:?Задайте переменную ART_PASSWORD}"
+ART_USER=${ART_USER:-admin}
+ART_URL=${ART_URL:-http://localhost:8081/artifactory}
+latest=$(versions | sed '/-checked$/d' | tail -n 1)
+[[ -n $latest ]] || { echo "Нет доступных релизов" >&2; exit 1; }
 echo "Последняя версия: $latest"
 
 file="myapp-$latest.tar.gz"
-curl -fsS -u "admin:$PASSWORD" -o "/tmp/$file" \
-  "$ART_URL/$REPO/myapp/$latest/$file"
-
-rm -rf deploy && mkdir deploy
-# 2. ВПИШИТЕ команду распаковки /tmp/$file в каталог deploy:
-____
-
+tmp=$(mktemp -d .release.XXXXXXXX)
+trap 'rm -rf -- "$tmp"' EXIT
+curl -fsS -u "$ART_USER:$PASSWORD" -o "$tmp/$file" \
+  "$ART_URL/myapp-local/myapp/$latest/$file"
+tar -xzf "$tmp/$file" -C "$tmp" ./main.py ./VERSION
+for f in main.py VERSION; do
+  [[ -f $tmp/$f && ! -L $tmp/$f ]] || exit 1
+done
+[[ $(cat "$tmp/VERSION") == "$latest" ]] || { echo "Неверная версия архива" >&2; exit 1; }
+mkdir -p deploy
+mv "$tmp/main.py" "$tmp/VERSION" deploy/
 echo "Развёрнута версия: $(cat deploy/VERSION)"

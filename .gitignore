@@ -1,4 +1,6 @@
 .DS_Store
 myapp/
+!pro02-publish/myapp/
 deploy/
 *.tar.gz
+__pycache__/

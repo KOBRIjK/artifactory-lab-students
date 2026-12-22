@@ -1,0 +1,56 @@
+name: publish
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Собрать архив и проверить версию
+        run: |
+          set -euo pipefail
+          cmp pro10-ci/publish.yml .github/workflows/publish.yml
+          mkdir myapp
+          cp pro02-publish/myapp/main.py myapp/
+          echo "$GITHUB_RUN_NUMBER" > myapp/VERSION
+          file="myapp-$GITHUB_RUN_NUMBER.tar.gz"
+          tar -czf "$file" -C myapp .
+          mkdir check
+          tar -xzf "$file" -C check
+          test "$(cat check/VERSION)" = "$GITHUB_RUN_NUMBER"
+          python check/main.py
+          sha256sum "$file"
+
+      - name: Опубликовать в Artifactory
+        env:
+          ART_USER: ${{ secrets.ART_USER }}
+          ART_PASSWORD: ${{ secrets.ART_PASSWORD }}
+          ART_URL: ${{ secrets.ART_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${ART_URL:-}${ART_USER:-}${ART_PASSWORD:-}" ]]; then
+            echo "::notice::Сборка проверена. Публикация пропущена, секреты Artifactory не заданы."
+            exit 0
+          fi
+          : "${ART_URL:?Не задан ART_URL}" "${ART_USER:?Не задан ART_USER}" "${ART_PASSWORD:?Не задан ART_PASSWORD}"
+          file="myapp-$GITHUB_RUN_NUMBER.tar.gz"
+          url="${ART_URL%/}/myapp-local/myapp/$GITHUB_RUN_NUMBER/$file"
+          hash=$(sha256sum "$file" | cut -d' ' -f1)
+          code=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -u "$ART_USER:$ART_PASSWORD" -H "X-Checksum-Sha256: $hash" \
+            -T "$file" "$url")
+          if [[ "$code" != 201 ]]; then
+            echo "Ошибка публикации, HTTP $code" >&2
+            exit 1
+          fi
+          echo "Опубликовано $file, HTTP $code"

@@ -1,0 +1,4 @@
+-rw-r--r-- 1 ibisk 197609 210 Dec 22 20:27 myapp-1.0.0.tar.gz
+./
+./main.py
+./VERSION

@@ -1,0 +1,3 @@
+NAME                   IMAGE                                                   COMMAND                  SERVICE       CREATED         STATUS                   PORTS
+artifactory            releases-docker.jfrog.io/jfrog/artifactory-oss:latest   "/usr/local/bin/fips…"   artifactory   5 minutes ago   Up 5 minutes (healthy)   127.0.0.1:8081-8082->8081-8082/tcp
+artifactory-postgres   postgres:16-alpine                                      "docker-entrypoint.s…"   postgres      5 minutes ago   Up 5 minutes (healthy)   5432/tcp

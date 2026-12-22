@@ -1,0 +1,4 @@
+pro02-publish/publish.sh: line 5: ART_PASSWORD: Задайте переменную ART_PASSWORD
+exit=1
+Опубликовано: myapp-local/myapp/1.2.0/myapp-1.2.0.tar.gz (HTTP 201)
+SHA-256 после скачивания совпал: 725311209a1c94ed2a8976370b6e6bf8740be39ef804bf34732d692e3b20ad8a

@@ -1,0 +1,4 @@
+hello from myapp v1
+bf1db3127726dc91af9ec537f4504c11d72e294b9c20917e9cab78b1a74282d1 *myapp-1.tar.gz
+::notice::Сборка проверена. Публикация пропущена, секреты Artifactory не заданы.
+Опубликовано myapp-1.tar.gz, HTTP 201

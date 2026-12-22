@@ -1,11 +1,19 @@
 #!/usr/bin/env bash
 # checked-upload.sh — загрузка с проверкой контрольной суммы на приёме
-# ВПИШИТЕ пароль и сумму из вывода: shasum -a 256 myapp-1.0.1.tar.gz
-PASSWORD="____"
-SUM="____"
+set -euo pipefail
+: "${PASSWORD:?Задайте PASSWORD для admin}"
+file=myapp-1.0.1.tar.gz
+if [[ -z ${SUM:-} ]]; then
+  if command -v sha256sum >/dev/null; then
+    SUM=$(sha256sum "$file")
+  else
+    SUM=$(shasum -a 256 "$file")
+  fi
+  SUM=${SUM%% *}
+fi
 
-curl -u admin:$PASSWORD \
+curl -sS --fail-with-body -u "admin:$PASSWORD" \
   -H "X-Checksum-Sha256:$SUM" \
-  -T myapp-1.0.1.tar.gz \
-  -w "\nHTTP-код: %{http_code}\n" \
+  -T "$file" \
+  -w "\nHTTP %{http_code}\n" \
   http://localhost:8081/artifactory/myapp-local/myapp/1.0.1-checked/myapp-1.0.1.tar.gz
